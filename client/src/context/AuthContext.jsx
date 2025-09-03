@@ -3,15 +3,20 @@ import {
   useEffect,
   useState,
   useCallback,
+  useRef,
 } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { io } from "socket.io-client";
 
-const backendUrl = import.meta.env.VITE_BACKEND_URL;
-axios.defaults.baseURL = backendUrl;
-
 export const AuthContext = createContext();
+
+const configureAxios = () => {
+  const backendUrl = import.meta.env.VITE_BACKEND_URL;
+  if (!axios.defaults.baseURL) {
+    axios.defaults.baseURL = backendUrl;
+  }
+};
 
 export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(localStorage.getItem("token"));
@@ -20,22 +25,22 @@ export const AuthProvider = ({ children }) => {
   const [socket, setSocket] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Use useCallback to memoize the function, preventing re-creations
-  const checkAuth = useCallback(async () => {
-    setLoading(true); // Start loading
+  // Configure axios once on component mount
+  useRef(() => configureAxios()).current();
+
+  const getCurrentUser = useCallback(async () => {
+    setLoading(true);
     try {
       const { data } = await axios.get("/api/v1/users/me");
       if (data.status) {
         setAuthUser(data.user);
         connectSocket(data.user);
       } else {
-        // If status is false, clear the auth state
         setAuthUser(null);
         localStorage.removeItem("token");
         setToken(null);
       }
     } catch (error) {
-      console.error(error);
       toast.error(
         error.response?.data?.message || "Authentication check failed"
       );
@@ -43,7 +48,7 @@ export const AuthProvider = ({ children }) => {
       localStorage.removeItem("token");
       setToken(null);
     } finally {
-      setLoading(false); // End loading regardless of success or failure
+      setLoading(false);
     }
   }, []);
 
@@ -58,7 +63,6 @@ export const AuthProvider = ({ children }) => {
         setAuthUser(data.user);
         connectSocket(data.user);
 
-        // ✅ use Authorization Bearer header
         axios.defaults.headers.common[
           "Authorization"
         ] = `Bearer ${data.token}`;
@@ -87,9 +91,8 @@ export const AuthProvider = ({ children }) => {
     toast.success("Logged out successfully");
   };
 
-  const updateProfile = async (body) => {
+  const updateUserProfile = async (body) => {
     try {
-      // ✅ use PATCH/PUT instead of GET
       const { data } = await axios.patch(
         "/api/v1/users/profile",
         body
@@ -106,14 +109,13 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const connectSocket = async (userData) => {
+  const connectSocket = (userData) => {
     if (!userData || socket?.connected) return;
 
-    const newSocket = io(backendUrl, {
+    const newSocket = io(axios.defaults.baseURL, {
       query: { userId: userData._id },
     });
 
-    newSocket.connect();
     setSocket(newSocket);
 
     newSocket.on("getOnlineUsers", (userIds) => {
@@ -122,17 +124,15 @@ export const AuthProvider = ({ children }) => {
   };
 
   useEffect(() => {
-    // Only attempt to check auth if a token exists
     if (token) {
       axios.defaults.headers.common[
         "Authorization"
       ] = `Bearer ${token}`;
-      checkAuth();
+      getCurrentUser();
     } else {
-      // If no token exists, we're not loading.
       setLoading(false);
     }
-  }, [token, checkAuth]);
+  }, [token, getCurrentUser]);
 
   const value = {
     axios,
@@ -145,8 +145,8 @@ export const AuthProvider = ({ children }) => {
     setSocket,
     login,
     logout,
-    updateProfile,
-    loading, // Expose the loading state
+    updateUserProfile,
+    loading,
   };
 
   return (

@@ -3,11 +3,11 @@ import { useContext, useEffect, useState } from "react";
 import { AuthContext } from "../context/AuthContext";
 import { ChatContext } from "../context/ChatContext";
 import { Menu, LogOut, UserCircle, Search } from "lucide-react";
-import defaultImage from "../assets/default.jpg"; // ✅ Import the image
+import defaultImage from "../assets/default.jpg";
 
 const Sidebar = () => {
   const {
-    getUsers,
+    getUsersWithUnseenMessages,
     users,
     selectedUser,
     setSelectedUser,
@@ -25,7 +25,7 @@ const Sidebar = () => {
     : users;
 
   useEffect(() => {
-    getUsers();
+    getUsersWithUnseenMessages();
   }, []); // ✅ empty dependency array, runs only on mount
 
   return (

@@ -9,9 +9,10 @@ import {
   Info,
 } from "lucide-react";
 import { AuthContext } from "../context/AuthContext";
+import defaultImage from "../assets/default.jpg";
 
 const ProfilePage = () => {
-  const { authUser, updateProfile } = useContext(AuthContext);
+  const { authUser, updateUserProfile } = useContext(AuthContext);
   const [selectedImage, setSelectedImage] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [name, setName] = useState(authUser.fullName);
@@ -32,7 +33,7 @@ const ProfilePage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!selectedImage) {
-      await updateProfile({ fullName: name, bio });
+      await updateUserProfile({ fullName: name, bio });
       navigate("/home");
       return;
     }
@@ -40,7 +41,7 @@ const ProfilePage = () => {
     reader.readAsDataURL(selectedImage);
     reader.onload = async () => {
       const base64Image = reader.result;
-      await updateProfile({
+      await updateUserProfile({
         profilePic: base64Image,
         fullName: name,
         bio,
@@ -56,11 +57,7 @@ const ProfilePage = () => {
         <div className="flex flex-col items-center mx-10 max-sm:mt-10 mb-8 md:mb-0">
           <div className="relative w-44 h-44 rounded-full border-4 border-violet-500 overflow-hidden shadow-xl">
             <img
-              src={
-                previewUrl ||
-                authUser?.profilePic ||
-                "https://via.placeholder.com/150"
-              }
+              src={previewUrl || authUser?.profilePic || defaultImage}
               className="w-full h-full object-cover"
               alt="Profile Avatar"
             />

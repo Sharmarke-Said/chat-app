@@ -15,16 +15,12 @@ export const ChatProvider = ({ children }) => {
   const [messages, setMessages] = useState([]);
   const [users, setUsers] = useState([]);
   const [selectedUser, setSelectedUser] = useState(null);
-  // use an object map: { [userId]: count }
   const [unseenMessages, setUnseenMessages] = useState({});
 
-  // pull the configured axios + socket from AuthContext
   const { socket, axios: http } = useContext(AuthContext);
-
-  // keep a stable ref to the handler so we can unsubscribe reliably
   const handlerRef = useRef(null);
 
-  const getUsers = async () => {
+  const getUsersWithUnseenMessages = async () => {
     try {
       const { data } = await http.get("/api/v1/messages/users");
       if (data.status) {
@@ -38,7 +34,7 @@ export const ChatProvider = ({ children }) => {
     }
   };
 
-  const getMessages = async (userId) => {
+  const getConversation = async (userId) => {
     if (!userId) return;
     try {
       const { data } = await http.get(
@@ -46,7 +42,6 @@ export const ChatProvider = ({ children }) => {
       );
       if (data.status) {
         setMessages(data.messages || []);
-        // zero-out unseen for this user locally (optional UX)
         setUnseenMessages((prev) => {
           if (!prev[userId]) return prev;
           const { [userId]: _, ...rest } = prev;
@@ -76,21 +71,17 @@ export const ChatProvider = ({ children }) => {
     }
   };
 
-  // subscribe once per socket/selectedUser change
   useEffect(() => {
     if (!socket) return;
 
     const onNewMessage = (newMessage) => {
-      // if the chat is open with this sender, append + mark as read
       if (selectedUser && newMessage.senderId === selectedUser._id) {
         newMessage.seen = true;
         setMessages((prev) => [...prev, newMessage]);
-        // fire-and-forget mark read
         http
           .patch(`/api/v1/messages/${newMessage._id}/read`)
           .catch(() => {});
       } else {
-        // otherwise bump unseen counter
         setUnseenMessages((prev) => ({
           ...prev,
           [newMessage.senderId]: (prev[newMessage.senderId] || 0) + 1,
@@ -101,7 +92,6 @@ export const ChatProvider = ({ children }) => {
     handlerRef.current = onNewMessage;
     socket.on("newMessage", onNewMessage);
 
-    // cleanup
     return () => {
       if (handlerRef.current) {
         socket.off("newMessage", handlerRef.current);
@@ -118,9 +108,8 @@ export const ChatProvider = ({ children }) => {
       users,
       selectedUser,
       unseenMessages,
-      // actions
-      getUsers,
-      getMessages,
+      getUsersWithUnseenMessages,
+      getConversation,
       sendMessage,
       setMessages,
       setSelectedUser,

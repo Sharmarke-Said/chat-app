@@ -9,7 +9,7 @@ import { AuthContext } from "./context/AuthContext";
 import Spinner from "./components/Spinner";
 
 const App = () => {
-  const { authUser, loading } = useContext(AuthContext); // Show a loading screen while auth is being checked
+  const { authUser, loading } = useContext(AuthContext);
 
   if (loading) {
     return <Spinner />;

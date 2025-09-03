@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef, useState } from "react";
-import { formatMessageTime } from "../lib/utils";
+import { formatMessageTime } from "../utils/formatMessageTime";
 import { ChatContext } from "../context/ChatContext";
 import { AuthContext } from "../context/AuthContext";
 import toast from "react-hot-toast";
@@ -19,7 +19,7 @@ const ChatContainer = () => {
     selectedUser,
     setSelectedUser,
     sendMessage,
-    getMessages,
+    getConversation,
   } = useContext(ChatContext);
   const { authUser, onlineUsers } = useContext(AuthContext);
 
@@ -49,7 +49,7 @@ const ChatContainer = () => {
   };
 
   useEffect(() => {
-    if (selectedUser) getMessages(selectedUser._id);
+    if (selectedUser) getConversation(selectedUser._id);
   }, [selectedUser]);
 
   useEffect(() => {
@@ -96,10 +96,8 @@ const ChatContainer = () => {
                 <img
                   src={
                     msg.senderId === authUser._id
-                      ? authUser?.profilePic ||
-                        "https://via.placeholder.com/150"
-                      : selectedUser?.profilePic ||
-                        "https://via.placeholder.com/150"
+                      ? authUser?.profilePic || defaultImage
+                      : selectedUser?.profilePic || defaultImage
                   }
                   className="w-8 h-8 rounded-full object-cover"
                   alt="Profile"
